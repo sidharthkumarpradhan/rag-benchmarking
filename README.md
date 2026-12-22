@@ -1,124 +1,93 @@
-# Crawlect AI — Multi-RAG Benchmarking & Management Platform
+# Crawlect AI: Multi-RAG Benchmarking & Management
 
-![Crawlect AI Banner](https://via.placeholder.com/1200x400/0f172a/ffffff?text=Crawlect+AI+%E2%80%94+Multi-RAG+Benchmarking+Platform)
+Crawlect AI crawls websites, indexes them, and compares three retrieval architectures side by side, scoring every answer with the TRACe LLM-as-judge framework:
 
-**Crawlect AI** is a professional-grade Retrieval-Augmented Generation (RAG) management and benchmarking platform. It is engineered to evaluate, compare, and optimize distinct RAG architectures—ranging from traditional vector search to advanced hierarchical document reasoning and knowledge graph-augmented retrieval.
+- **Vector RAG**: semantic search over Qdrant with HuggingFace or Fireworks embeddings.
+- **PageIndex RAG (vectorless)**: a heading tree per page; the LLM picks the relevant sections. No embeddings.
+- **Graph+Vector RAG**: vector search anchors the context, then FalkorDB adds pages linked to those anchors.
 
-The platform automates the entire RAG lifecycle: from autonomous website crawling and intelligent indexing to multi-strategy querying and **LLM-as-a-Judge** evaluation using the industry-standard **TRACe framework**.
+The app is a single Python [Streamlit](https://streamlit.io) application.
 
----
+## Pages
 
-## 🌟 Key Features
+| Page | What it does |
+| --- | --- |
+| **Chat** | Ask questions answered by the selected RAG architecture, with sources. |
+| **Benchmark** | Create TRACe test runs, run them in the background, compare architectures (radar and latency charts, per-category scores, per-query results). |
+| **Data pipeline** | End-to-end crawl → index → benchmark; multi-agent orchestration (Orchestrator → Crawler → Indexer → RAGQuery → LLMJudge → Reporter) with a full audit trail; Firecrawl crawl jobs and Qdrant indexing. |
+| **Documents** | Search and inspect crawled pages and their index status. |
+| **GitHub tracker** | Repository stats and issues; create and close issues with a token. |
+| **Settings** | Shows which services are configured. Secrets are never displayed. |
 
-### 🌐 Autonomous Data Acquisition
-*   **Intelligent Crawler**: Native fetch-based crawler with configurable depth, domain-locking, and concurrency controls.
-*   **Document Explorer**: A centralized hub for managing, searching, and inspecting crawled web content and metadata.
+## Project layout
 
-### ⚡ Multi-RAG Architecture Comparison
-Benchmark three cutting-edge retrieval strategies side-by-side:
-*   **Vector RAG**: High-speed semantic search using **Qdrant** and **HuggingFace** embeddings.
-*   **PageIndex RAG (Vectorless)**: A revolutionary hierarchical approach that uses LLM reasoning to navigate document structures (H1-H4) without vector embeddings.
-*   **Graph+Vector RAG (Hybrid)**: Contextual expansion that combines semantic similarity with relational insights from **FalkorDB** knowledge graphs.
+```
+app.py                  Streamlit entry point and navigation
+views/                  One file per page
+crawlect/
+  config.py             Settings from environment variables or Streamlit secrets
+  db.py                 SQLite record store (replaces the hosted entity API)
+  clients.py            HuggingFace, OpenRouter, Fireworks, Qdrant, FalkorDB, Firecrawl, GitHub
+  rag.py                Chunking, PageIndex trees, query_rag, TRACe judge
+  benchmark.py          Benchmark runners and the end-to-end pipeline
+  crawl.py              Firecrawl jobs, built-in BFS crawler, indexing
+  pipeline.py           Multi-agent pipeline
+  jobs.py               Background job runner for long tasks
+  ui.py                 Shared Streamlit helpers and charts
+tests/                  Unit tests and page smoke tests
+```
 
-### 🤖 Automated Evaluation (TRACe)
-*   **LLM-as-Judge**: Automated scoring of RAG outputs on a 0–10 scale.
-*   **Metric Depth**: Detailed analysis of Context Relevance, Utilization, Faithfulness, and Completeness.
-*   **Audit Trails**: Full transparency into agentic tool calls and reasoning steps.
+## Run locally
 
-### 📊 Professional Insights
-*   **Interactive Dashboard**: Real-time visualization of latency, metric scores, and performance trends.
-*   **Comparative Analytics**: Radar charts and bar graphs for multi-strategy performance breakdown.
-*   **GitHub Integration**: Built-in tracker for monitoring repository metrics and issue status.
+Requires Python 3.10+.
 
----
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .streamlit\secrets.toml.example .streamlit\secrets.toml   # then fill in your keys
+streamlit run app.py
+```
 
-## 🏗️ Technical Architecture
+Open http://localhost:8501.
 
-### Core Tech Stack
-*   **Frontend**: React 18, Vite, Tailwind CSS, Radix UI, Framer Motion, Recharts.
-*   **Backend**: Node.js/Express (Local Backend).
-*   **Database**: SQLite (`better-sqlite3`) for relational metadata and session state.
-*   **AI Orchestration**: OpenRouter, Fireworks AI, and HuggingFace Inference.
-*   **Vector Engine**: Qdrant.
-*   **Graph Engine**: FalkorDB.
+## Configuration
 
-### System Flow
-1.  **Crawl**: Extract structured data from any URL.
-2.  **Index**: Chunk, embed, and store data in Vector, Graph, or PageIndex formats.
-3.  **Benchmark**: Execute queries across all active RAG pipelines.
-4.  **Judge**: LLM evaluates responses using the TRACe framework.
-5.  **Visualize**: Compare results in the analytics dashboard.
+Set values as environment variables or in `.streamlit/secrets.toml` (see `.streamlit/secrets.toml.example`).
 
----
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `QDRANT_URL` | For vector RAG and indexing | Qdrant cluster URL |
+| `QDRANT_API_KEY` | For vector RAG and indexing | Qdrant API key |
+| `QDRANT_COLLECTION` | No (default `fairfield_docs`) | Qdrant collection name |
+| `HUGGING_FACE_TOKEN` | Recommended | Embeddings and primary chat provider |
+| `LLM_API_KEY` | Recommended | OpenRouter key, chat fallback |
+| `FIREWORKS_API_KEY` | Optional | Embedding and chat fallback |
+| `FIRECRAWL_API_KEY` | For Firecrawl crawl jobs | Crawler |
+| `FALKORDB_URL` | Optional | Graph expansion for Graph+Vector RAG |
+| `FALKORDB_GRAPH` | No (default `crawlect`) | FalkorDB graph name |
+| `GITHUB_TOKEN` | Optional | Create and close issues |
+| `CRAWLECT_DB_PATH` | No (default `data/crawlect.db`) | SQLite file location |
 
-## 🚀 Getting Started
+Never commit real keys. `.streamlit/secrets.toml` and `.env` are git-ignored.
 
-### Prerequisites
-*   **Node.js** (v18+)
-*   **Docker** (to run Qdrant and FalkorDB locally)
-*   **API Keys**: You will need keys for HuggingFace and an LLM provider (OpenRouter/Fireworks).
+## Deploy to Streamlit Community Cloud
 
-### Installation
+1. Push this repository to GitHub.
+2. In [share.streamlit.io](https://share.streamlit.io), choose **Create app**, select the repository and branch, and set the main file path to `app.py`.
+3. Under **Advanced settings → Secrets**, paste the contents of `secrets.toml.example` with your values filled in.
+4. Deploy.
 
-1.  **Clone the Repo**:
-    ```bash
-    git clone https://github.com/your-username/rag-benchmarking.git
-    cd rag-benchmarking
-    ```
+Storage on Streamlit Community Cloud is not durable. The SQLite file in `data/` is reset when the app restarts or is redeployed. Qdrant and FalkorDB are external services, so their data persists. Background jobs also stop if the app goes to sleep, so re-run any benchmark that was interrupted.
 
-2.  **Install Dependencies**:
-    ```bash
-    npm install
-    ```
+## Tests
 
-3.  **Set Up Environment**:
-    Create a `.env` file in the root:
-    ```env
-    # AI Providers
-    LLM_API_KEY=sk-...
-    HUGGING_FACE_TOKEN=hf_...
-    FIREWORKS_API_KEY=sk-...
+```powershell
+pip install pytest
+pytest -q
+```
 
-    # Databases
-    QDRANT_URL=http://localhost:6333
-    FALKORDB_URL=http://localhost:3000
-    ```
+## Notes
 
-4.  **Launch Dependencies (Docker)**:
-    ```bash
-    docker run -d -p 6333:6333 qdrant/qdrant
-    docker run -d -p 3000:3000 falkordb/falkordb
-    ```
-
-5.  **Run the Platform**:
-    ```bash
-    npm run dev
-    ```
-    *   **Frontend**: `http://localhost:5173`
-    *   **Backend**: `http://localhost:3001`
-
----
-
-## 📖 The TRACe Evaluation Framework
-
-Each RAG response is scored across four vital dimensions:
-
-| Metric | Description |
-| :--- | :--- |
-| **Context Relevance** | Did the retrieval system find the right information for the query? |
-| **Utilization** | How effectively did the LLM incorporate the retrieved context into its answer? |
-| **Faithfulness** | Is the answer factually grounded in the provided context (no hallucinations)? |
-| **Completeness** | Does the answer address all parts of the user's original question? |
-
----
-
-## 🤝 Contributing
-Contributions are welcome! Please follow the standard fork-and-pull-request workflow.
-
-## 📄 License
-Distributed under the MIT License.
-
----
-<p align="center">
-  <b>Built for AI Engineers & RAG Researchers.</b>
-</p>
+- The Qdrant collection name defaults to `fairfield_docs` so existing vectors keep working. Change `QDRANT_COLLECTION` for a new knowledge base.
+- Vector IDs use the same deterministic formula as the previous indexer, so re-indexing overwrites points instead of duplicating them.

@@ -1,32 +1,25 @@
-#env
+# Secrets
 .env
 .env.*
+.streamlit/secrets.toml
 
-# Logs
-/logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
 
-node_modules
-dist
-dist-ssr
-*.local
+# Local data
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
 
-# Editor directories and files
+# Editors / OS
 .vscode/*
 !.vscode/extensions.json
-.idea
+.idea/
 .DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-
-.env
-.vite
-base44/.app.jsonc
+*.log
